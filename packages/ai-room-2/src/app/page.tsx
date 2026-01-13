@@ -1,84 +1,140 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
-const slogans = [
-  "Turn chats into apps",
-  "Prompt. Ship. Repeat.",
-  "Build anything from a chat",
-  "Ideas → Apps, instantly",
-  "From zero to MVP in minutes",
-  "Your cofounder in the command line",
-  "Draft, iterate, deploy",
-  "Ship faster than you can type",
-  "Design in text, deliver in code",
-  "Dream it. Prompt it. Run it.",
-  "Chat-native app building",
-  "From prompt to product",
-  "One prompt, infinite apps",
-  "Stop scaffolding. Start shipping.",
-  "Prototype at the speed of thought",
-  "Make conversations executable"
-];
+type FoodEntry = {
+  id: string;
+  name: string;
+  calories: number;
+  time: string;
+};
 
-export default function Landing() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isVisible, setIsVisible] = useState(true);
+export default function CalorieTracker() {
+  const [entries, setEntries] = useState<FoodEntry[]>([]);
+  const [foodName, setFoodName] = useState('');
+  const [calories, setCalories] = useState('');
+  const [dailyGoal] = useState(2000);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIsVisible(false);
-      setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % slogans.length);
-        setIsVisible(true);
-      }, 400);
-    }, 2800);
+  const totalCalories = entries.reduce((sum, entry) => sum + entry.calories, 0);
+  const remaining = dailyGoal - totalCalories;
+  const progress = Math.min((totalCalories / dailyGoal) * 100, 100);
 
-    return () => clearInterval(interval);
-  }, []);
+  const addEntry = () => {
+    if (!foodName.trim() || !calories || Number(calories) <= 0) return;
+
+    const newEntry: FoodEntry = {
+      id: Date.now().toString(),
+      name: foodName.trim(),
+      calories: Number(calories),
+      time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    };
+
+    setEntries([newEntry, ...entries]);
+    setFoodName('');
+    setCalories('');
+  };
+
+  const deleteEntry = (id: string) => {
+    setEntries(entries.filter(entry => entry.id !== id));
+  };
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
-      {/* Enhanced animated aurora background layers */}
-      <div className="absolute inset-0 bg-aurora-layer-1" />
-      <div className="absolute inset-0 bg-aurora-layer-2" />
-      <div className="absolute inset-0 bg-aurora-layer-3" />
-      
-      {/* Floating particles overlay */}
-      <div className="absolute inset-0 bg-particles" />
-      
-      {/* Main content - centered */}
-      <main className="relative z-10 h-full flex flex-col items-center justify-center px-6">
-        <h1 className="text-center text-[clamp(28px,6vw,64px)] font-medium tracking-tight mb-4">
-          Turn Chats into Apps
-        </h1>
-        
-        {/* Rotating slogans */}
-        <div className="mt-4 h-8 md:h-10 overflow-hidden flex items-center justify-center">
-          <span
-            className={`inline-block text-center text-[clamp(18px,3vw,32px)] font-light transition-all duration-[400ms] ease-in-out ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
-            }`}
-          >
-            {slogans[currentIndex]}
-          </span>
+    <div className="min-h-[100dvh] bg-gradient-to-br from-emerald-50 to-teal-100 p-4 pb-20">
+      <div className="max-w-md mx-auto">
+        {/* Header */}
+        <div className="text-center pt-8 pb-6">
+          <h1 className="text-4xl font-bold text-emerald-900 mb-2">🍎 Calorie Tracker</h1>
+          <p className="text-emerald-700">Track your daily intake</p>
         </div>
-      </main>
-      
-      {/* Start Prompting arrow pointing left - bottom left */}
-      <div className="absolute left-6 md:left-8 bottom-[5%] z-20 flex items-center gap-3 arrow-point-left">
-        <div className="flex items-center gap-2 text-white/80 font-medium text-sm md:text-base">
-          <svg 
-            className="w-5 h-5 md:w-6 md:h-6 animate-bounce-horizontal" 
-            fill="none" 
-            viewBox="0 0 24 24" 
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          <span>Start prompting</span>
+
+        {/* Progress Card */}
+        <div className="bg-white rounded-3xl shadow-lg p-6 mb-6">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <p className="text-sm text-gray-600">Today</p>
+              <p className="text-3xl font-bold text-emerald-900">{totalCalories}</p>
+              <p className="text-sm text-gray-500">of {dailyGoal} cal</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-gray-600">Remaining</p>
+              <p className={`text-2xl font-bold ${remaining >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                {remaining >= 0 ? remaining : 0}
+              </p>
+              <p className="text-sm text-gray-500">calories</p>
+            </div>
+          </div>
+          
+          {/* Progress Bar */}
+          <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+            <div 
+              className={`h-full rounded-full transition-all duration-500 ${
+                progress >= 100 ? 'bg-red-500' : 'bg-emerald-500'
+              }`}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Add Food Form */}
+        <div className="bg-white rounded-3xl shadow-lg p-6 mb-6">
+          <h2 className="text-xl font-bold text-gray-800 mb-4">Add Food</h2>
+          <div className="space-y-3">
+            <input
+              type="text"
+              placeholder="Food name"
+              value={foodName}
+              onChange={(e) => setFoodName(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-emerald-500 focus:outline-none text-gray-800"
+              onKeyPress={(e) => e.key === 'Enter' && addEntry()}
+            />
+            <input
+              type="number"
+              placeholder="Calories"
+              value={calories}
+              onChange={(e) => setCalories(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-emerald-500 focus:outline-none text-gray-800"
+              onKeyPress={(e) => e.key === 'Enter' && addEntry()}
+            />
+            <button
+              onClick={addEntry}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition-colors active:scale-95 transform"
+            >
+              Add Entry
+            </button>
+          </div>
+        </div>
+
+        {/* Entries List */}
+        <div className="space-y-3">
+          {entries.length === 0 ? (
+            <div className="bg-white/50 rounded-2xl p-8 text-center">
+              <p className="text-gray-500">No entries yet. Add your first meal!</p>
+            </div>
+          ) : (
+            entries.map((entry) => (
+              <div
+                key={entry.id}
+                className="bg-white rounded-2xl shadow p-4 flex items-center justify-between"
+              >
+                <div className="flex-1">
+                  <p className="font-semibold text-gray-800">{entry.name}</p>
+                  <p className="text-sm text-gray-500">{entry.time}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <p className="font-bold text-emerald-600 text-lg">{entry.calories} cal</p>
+                  <button
+                    onClick={() => deleteEntry(entry.id)}
+                    className="text-red-500 hover:text-red-700 text-2xl leading-none active:scale-90 transform"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>
   );
 }
+
